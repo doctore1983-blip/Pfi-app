@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Contabilitate PFI Medical</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --accent: #2563eb;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 85px;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      line-height: 1.2;
+    }
+    header select {
+      background: var(--primary-dark);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .container { padding: 14px; max-width: 600px; margin: 0 auto; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+    .card h2 { margin: 0 0 12px 0; font-size: 16px; color: var(--text); }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .stat-box .label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .stat-box .val { font-size: 18px; font-weight: 700; color: var(--text); }
+    .stat-box.green .val { color: var(--success); }
+    .stat-box.red .val { color: var(--danger); }
+    .stat-box.teal { background: #f0fdfa; border-color: #99f6e4; grid-column: span 2; }
+    .stat-box.teal .val { color: var(--primary); font-size: 22px; }
+
+    .tax-box { font-size: 13px; color: #475569; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .tax-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .tax-row b { color: var(--text); }
+    .tax-row .note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .tax-row .amount { font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; }
+    .tax-row.total { background: var(--primary); border-bottom: none; }
+    .tax-row.total b, .tax-row.total .amount { color: #fff; }
+    .tax-row.total .note { color: #ccfbf1; }
+    .tax-row.total .amount { font-size: 18px; }
+    .tax-ref { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+    .ghid { padding: 0; overflow: hidden; }
+    .ghid summary {
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      list-style: none;
+    }
+    .ghid summary::-webkit-details-marker { display: none; }
+    .ghid summary::after { content: "▾"; color: var(--primary); font-size: 20px; line-height: 1; }
+    .ghid[open] summary::after { transform: rotate(180deg); }
+    .ghid-body { padding: 0 16px 16px; }
+    .ghid-body h3 { margin: 18px 0 8px; font-size: 14px; line-height: 1.35; color: var(--primary-dark); }
+    .ghid-body p { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: #475569; }
+    .ghid-val { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .tax-box .tax-row:last-child { border-bottom: none; }
+    .btn-copy {
+      background: #e0f2fe;
+      color: #0369a1;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      font-size: 16px;
+      border-radius: 8px;
+    }
+    .btn-copy.copiat { background: #dcfce7; color: #166534; }
+
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #334155; }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 15px;
+      margin-bottom: 12px;
+      background: #fff;
+      color: var(--text);
+    }
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-ai { background: var(--accent); color: #fff; margin-bottom: 12px; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; margin-bottom: 10px; }
+    .btn-danger-sm {
+      background: #fee2e2;
+      color: var(--danger);
+      width: auto;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .btn-view-sm {
+      background: #e0f2fe;
+      color: #0369a1;
+      width: auto;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .btn-photo { min-height: 50px; margin-bottom: 10px; }
+    .photo-preview {
+      max-width: 100%;
+      max-height: 200px;
+      border-radius: 8px;
+      margin: 4px auto 12px;
+      display: none;
+    }
+    .ai-status {
+      font-size: 13px;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      display: none;
+      line-height: 1.4;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+    .ai-status.loading { display: block; background: #eff6ff; color: #1d4ed8; }
+    .ai-status.ok { display: block; background: #f0fdf4; color: #15803d; }
+    .ai-status.err { display: block; background: #fef2f2; color: #b91c1c; }
+
+    .item-row {
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .item-row:last-child { border-bottom: none; }
+    .item-info h4 { margin: 0 0 4px 0; font-size: 15px; }
+    .item-meta { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .badge.b100 { background: #dcfce7; color: #166534; }
+    .badge.b50 { background: #fef3c7; color: #92400e; }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 0 8px 0;
+      z-index: 100;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 0;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .nav-btn span.ico { font-size: 20px; }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: #fff;
+      border-radius: 12px;
+      padding: 12px;
+      max-width: 95%;
+      max-height: 90vh;
+      overflow: auto;
+      text-align: center;
+    }
+    .modal-content img { max-width: 100%; max-height: 75vh; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🩺 Contabilitate PFI</h1>
+    <select id="yearFilter" onchange="renderAll()">
+      <option value="2025">Anul 2025</option>
+      <option value="2026" selected>Anul 2026</option>
+      <option value="2027">Anul 2027</option>
+    </select>
+  </header>
+
+  <div class="container">
+    <!-- TAB 1: SUMAR D212 -->
+    <div id="page-sumar" class="page active">
+      <div class="card">
+        <h2>📊 Sumar Fiscal PFI (Declarația Unică)</h2>
+        <div class="stat-grid">
+          <div class="stat-box green">
+            <div class="label">Venit Brut Încasat</div>
+            <div class="val" id="sum-venit">0.00 RON</div>
+          </div>
+          <div class="stat-box red">
+            <div class="label">Cheltuieli Deductibile</div>
+            <div class="val" id="sum-chelt-ded">0.00 RON</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Total Cheltuieli Brute</div>
+            <div class="val" id="sum-chelt-tot">0.00 RON</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Nr. Documente</div>
+            <div class="val" id="sum-docs">0</div>
+          </div>
+          <div class="stat-box teal">
+            <div class="label">Venit Net Impozabil (Baza D212)</div>
+            <div class="val" id="sum-net">0.00 RON</div>
+          </div>
+        </div>
+        <div class="tax-box">
+          <div class="tax-row">
+            <div><b>Estimare CAS (25%)</b><div class="note" id="est-cas-nota"></div></div>
+            <span class="amount" id="est-cas">0.00 RON</span>
+          </div>
+          <div class="tax-row">
+            <div><b>Estimare CASS (10%)</b><div class="note" id="est-cass-nota"></div></div>
+            <span class="amount" id="est-cass">0.00 RON</span>
+          </div>
+          <div class="tax-row">
+            <div><b>Estimare Impozit pe Venit (10%)</b><div class="note" id="est-imp-nota"></div></div>
+            <span class="amount" id="est-imp">0.00 RON</span>
+          </div>
+          <div class="tax-row total">
+            <div><b>Total Taxe D212 de plată</b><div class="note" id="est-total-nota"></div></div>
+            <span class="amount" id="est-total">0.00 RON</span>
+          </div>
+        </div>
+        <div class="tax-ref" id="est-ref"></div>
+      </div>
+
+      <details class="card ghid" id="ghid-anaf">
+        <summary>📋 Ghid completare formular ANAF (D212)</summary>
+        <div class="ghid-body" id="ghid-anaf-continut"></div>
+      </details>
+
+      <div class="card">
+        <h2>🗂️ Cheltuieli pe Categorii</h2>
+        <div id="cat-breakdown" style="font-size:14px; color:#334155;">Nu există cheltuieli înregistrate în acest an.</div>
+      </div>
+    </div>
+
+    <!-- TAB 2: CHELTUIELI -->
+    <div id="page-cheltuieli" class="page">
+      <div class="card">
+        <h2>🧾 Adaugă Cheltuială / Bon</h2>
+        <button type="button" class="btn-primary btn-photo" onclick="document.getElementById('bonCamera').click()">📷 Fă poză cu Camera</button>
+        <button type="button" class="btn-outline btn-photo" onclick="document.getElementById('bonGalerie').click()">🖼️ Alege din Galerie</button>
+        <input type="file" id="bonCamera" accept="image/*" capture="environment" style="display:none" onchange="handleBonSelect(event)" />
+        <input type="file" id="bonGalerie" accept="image/*" style="display:none" onchange="handleBonSelect(event)" />
+        <img id="bonPreview" class="photo-preview" alt="Poza bonului selectat" />
+
+        <button type="button" class="btn-ai" id="btnScanAI" onclick="scanBonAI()">✨ Citește automat bonul cu AI</button>
+        <div id="aiStatus" class="ai-status"></div>
+
+        <label>Data documentului</label>
+        <input type="date" id="c-data" />
+
+        <label>Furnizor (ex: OMV, Petrom, Allianz)</label>
+        <input type="text" id="c-furnizor" placeholder="Nume firmă / magazin" />
+
+        <label>CUI Furnizor (opțional)</label>
+        <input type="text" id="c-cui" placeholder="ex: RO123456" />
+
+        <label>Nr. Bon / Factură</label>
+        <input type="text" id="c-nr" placeholder="ex: Bon 0042 / Factura 123" />
+
+        <label>Categorie & Deductibilitate</label>
+        <select id="c-categorie" onchange="autoSetDeductibility()">
+          <option value="Combustibil (Motorină/Benzină)|50">Combustibil (Motorină/Benzină) — 50%</option>
+          <option value="Revizii / Service / Piese Auto|50">Revizii / Service / Piese Auto — 50%</option>
+          <option value="RCA / CASCO / ITP / Rovinietă|50">RCA / CASCO / ITP / Rovinietă — 50%</option>
+          <option value="Asigurare Malpraxis|100">Asigurare Malpraxis — 100%</option>
+          <option value="Cotizație Colegiul Medicilor / Taxe|100">Cotizație Colegiul Medicilor / Taxe — 100%</option>
+          <option value="Consumabile & Echipamente Medicale|100">Consumabile & Echipamente Medicale — 100%</option>
+          <option value="Cursuri / Congrese Medicale (EMC)|100">Cursuri / Congrese Medicale (EMC) — 100%</option>
+          <option value="Telefonie / Internet / IT|100">Telefonie / Internet / IT — 100%</option>
+          <option value="Alte cheltuieli deductibile 100%|100">Alte cheltuieli deductibile — 100%</option>
+          <option value="Alte cheltuieli auto 50%|50">Alte cheltuieli auto — 50%</option>
+        </select>
+
+        <label>Procent Deductibil</label>
+        <select id="c-ded">
+          <option value="50">50% Deductibil (Auto fără foaie parcurs)</option>
+          <option value="100">100% Deductibil (Cabinet / Taxe / Malpraxis)</option>
+        </select>
+
+        <label>Suma Totală de pe Bon (RON)</label>
+        <input type="number" step="0.01" id="c-suma" placeholder="0.00" />
+
+        <button type="button" class="btn-primary" onclick="saveCheltuiala()">💾 Salvează Cheltuiala</button>
+      </div>
+
+      <div class="card">
+        <h2>📋 Istoric Cheltuieli</h2>
+        <div id="lista-cheltuieli"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: VENITURI -->
+    <div id="page-venituri" class="page">
+      <div class="card">
+        <h2>💰 Adaugă Factură Emisă / Încasare</h2>
+        <label>Data încasării</label>
+        <input type="date" id="v-data" />
+
+        <label>Nr. Factură Emisă</label>
+        <input type="text" id="v-nr" placeholder="ex: PFI-001" />
+
+        <label>Client (Clinică / Spital / Pacient)</label>
+        <input type="text" id="v-client" placeholder="Nume clinică sau pacient" />
+
+        <label>Metodă Încasare</label>
+        <select id="v-metoda">
+          <option value="Transfer Bancar (OP)">Transfer Bancar (OP)</option>
+          <option value="Numerar (Chitanță)">Numerar (Chitanță)</option>
+        </select>
+
+        <label>Suma Încasată (RON)</label>
+        <input type="number" step="0.01" id="v-suma" placeholder="0.00" />
+
+        <button type="button" class="btn-primary" onclick="saveVenit()">💾 Salvează Încasarea</button>
+      </div>
+
+      <div class="card">
+        <h2>📋 Istoric Încasări</h2>
+        <div id="lista-venituri"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: SETARI / BACKUP -->
+    <div id="page-setari" class="page">
+      <div class="card">
+        <h2>🤖 Scanare Automată Bonuri (Gemini AI)</h2>
+        <p style="font-size:13px; color:#475569; margin-top:0;">
+          Introdu cheia API gratuită de la <b>Google AI Studio</b> (aistudio.google.com) pentru citirea automată a bonurilor.
+        </p>
+        <label>Cheie API Google Gemini</label>
+        <input type="password" id="apiKeyInput" placeholder="AIzaSy..." />
+        <button type="button" class="btn-primary" onclick="saveApiKey()">Salvează Cheia AI</button>
+        <div id="keySavedMsg" style="font-size:13px; color:#15803d; margin-top:8px; display:none;">✅ Cheia API este salvată!</div>
+      </div>
+
+      <div class="card">
+        <h2>📊 Export Contabilitate & Arhivare (2+ ani)</h2>
+        <p style="font-size:13px; color:#475569; margin-top:0;">
+          Descarcă Registrul Jurnal de Încasări și Plăți (CSV pentru Excel) sau salvează o copie completă de siguranță (inclusiv pozele bonurilor) în telefon / Google Drive.
+        </p>
+        <button type="button" class="btn-outline" onclick="exportCSV()">📥 Descarcă Tabel Excel / CSV (RJIP)</button>
+        <button type="button" class="btn-outline" onclick="exportBackup()">📦 Descarcă Backup Complet (Date + Poze)</button>
+        <label style="margin-top:12px;">Restaurează dintr-un Backup (.json)</label>
+        <input type="file" accept=".json" onchange="importBackup(event)" />
+      </div>
+
+      <div class="card">
+        <h2>🔄 Actualizare Aplicație</h2>
+        <p style="font-size:13px; color:#475569; margin-top:0;">
+          Încarcă ultima versiune de pe server. Datele, pozele bonurilor și cheia API rămân salvate în telefon.
+        </p>
+        <button type="button" class="btn-outline" id="btnUpdate" onclick="verificaActualizari()">🔄 Verifică actualizări aplicație</button>
+        <div id="updateStatus" class="ai-status" role="status" style="margin-bottom:0;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVIGATIE JOS -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" id="nav-sumar" onclick="switchTab('sumar')">
+      <span class="ico">📊</span><span>Sumar D212</span>
+    </button>
+    <button type="button" class="nav-btn" id="nav-cheltuieli" onclick="switchTab('cheltuieli')">
+      <span class="ico">🧾</span><span>Cheltuieli</span>
+    </button>
+    <button type="button" class="nav-btn" id="nav-venituri" onclick="switchTab('venituri')">
+      <span class="ico">💰</span><span>Venituri</span>
+    </button>
+    <button type="button" class="nav-btn" id="nav-setari" onclick="switchTab('setari')">
+      <span class="ico">⚙️</span><span>Setări/Backup</span>
+    </button>
+  </nav>
+
+  <!-- MODAL POZA -->
+  <div id="photoModal" class="modal" onclick="this.classList.remove('open')">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <img id="modalImg" src="" alt="Bon fiscal" />
+      <button type="button" class="btn-primary" style="margin-top:10px;" onclick="document.getElementById('photoModal').classList.remove('open')">Închide</button>
+    </div>
+  </div>
+
+  <script>
+    const DB_NAME = 'PFI_Medical_DB';
+    // Versiunea 2 garanteaza crearea tabelelor noi chiar daca exista baza veche (v1)
+    const DB_VERSION = 2;
+    let db;
+    let currentPhotoBase64 = '';
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('cheltuieli')) d.createObjectStore('cheltuieli', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('venituri')) d.createObjectStore('venituri', { keyPath: 'id' });
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        req.onerror = (e) => reject(e);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+      });
+    }
+
+    function dbPut(storeName, item) {
+      return new Promise((resolve) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(item);
+        tx.oncomplete = () => resolve();
+      });
+    }
+
+    function dbDelete(storeName, id) {
+      return new Promise((resolve) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(id);
+        tx.oncomplete = () => resolve();
+      });
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('page-' + tab).classList.add('active');
+      document.getElementById('nav-' + tab).classList.add('active');
+      renderAll();
+    }
+
+    function autoSetDeductibility() {
+      const val = document.getElementById('c-categorie').value;
+      const pct = val.split('|')[1] || '100';
+      document.getElementById('c-ded').value = pct;
+    }
+
+    function saveApiKey() {
+      const k = document.getElementById('apiKeyInput').value.trim();
+      localStorage.setItem('gemini_api_key', k);
+      const msg = document.getElementById('keySavedMsg');
+      msg.style.display = 'block';
+      setTimeout(() => msg.style.display = 'none', 3000);
+    }
+
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Fișierul nu a putut fi citit.'));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Imaginea nu poate fi deschisă. Folosește o poză JPG sau PNG.'));
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 1100;
+            let w = img.width, h = img.height;
+            if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleBonSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      // Golit ca aceeasi poza sa poata fi aleasa din nou (altfel "change" nu se mai declanseaza)
+      e.target.value = '';
+      const prev = document.getElementById('bonPreview');
+      try {
+        currentPhotoBase64 = await compressImage(file);
+      } catch (err) {
+        currentPhotoBase64 = '';
+        prev.style.display = 'none';
+        setAiStatus('err', '❌ ' + err.message);
+        return;
+      }
+      setAiStatus('', '');
+      prev.src = currentPhotoBase64;
+      prev.style.display = 'block';
+    }
+
+    // Modelul principal, apoi rezerva folosita automat daca primul esueaza
+    const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-pro'];
+    const GEMINI_TIMEOUT_MS = 60000;
+
+    function setAiStatus(tip, text) {
+      const status = document.getElementById('aiStatus');
+      status.className = 'ai-status' + (tip ? ' ' + tip : '');
+      status.innerText = text;
+    }
+
+    // oprire = true: problema tine de cheie, deci alt model nu ar ajuta
+    function eroareAI(mesaj, oprire = false) {
+      return Object.assign(new Error(mesaj), { oprire });
+    }
+
+    function eroareHttpGemini(status, error) {
+      const detaliu = error?.message || '';
+      const motive = (error?.details || []).map(d => d.reason);
+      if (status === 401 || motive.includes('API_KEY_INVALID') || /api key (not valid|expired)/i.test(detaliu)) {
+        return eroareAI('Cheia API Gemini este invalidă sau expirată. Verific-o în Setări/Backup.', true);
+      }
+      const explicatii = {
+        400: 'Cererea a fost respinsă de Google',
+        403: 'Cheia API nu are acces la acest model',
+        404: 'Modelul nu este disponibil pentru această cheie',
+        429: 'Limita de utilizare a fost depășită. Încearcă din nou mai târziu'
+      };
+      const text = explicatii[status] || (status >= 500 ? 'Serviciul Google este temporar indisponibil' : 'Eroare Google');
+      return eroareAI(`${text} (HTTP ${status})` + (detaliu ? `. Detalii: ${detaliu}` : ''));
+    }
+
+    async function tryGeminiModel(modelName, apiKey, base64Data, prompt) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), GEMINI_TIMEOUT_MS);
+      let res, data;
+      try {
+        res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+              ]
+            }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        const corp = await res.text();
+        try { data = JSON.parse(corp); } catch { data = null; }
+      } catch (err) {
+        throw eroareAI(ctrl.signal.aborted
+          ? `Fără răspuns după ${GEMINI_TIMEOUT_MS / 1000} de secunde`
+          : 'Nu s-a putut face conexiunea cu Google. Verifică internetul');
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!res.ok) throw eroareHttpGemini(res.status, data?.error);
+      return parseBonGemini(data);
+    }
+
+    function parseBonGemini(data) {
+      const blocat = data?.promptFeedback?.blockReason;
+      if (blocat) throw eroareAI(`Imaginea a fost blocată de filtrele Google (${blocat})`);
+
+      const candidat = data?.candidates?.[0];
+      const text = (candidat?.content?.parts || [])
+        .filter(p => p.text && !p.thought).map(p => p.text).join('')
+        .replace(/```json/gi, '').replace(/```/g, '').trim();
+      if (!text) {
+        const motiv = candidat?.finishReason;
+        throw eroareAI('Răspuns gol de la AI' + (motiv && motiv !== 'STOP' ? ` (${motiv})` : ''));
+      }
+
+      let bon;
+      try { bon = JSON.parse(text); } catch { throw eroareAI('Răspunsul AI nu a putut fi interpretat'); }
+      if (Array.isArray(bon)) bon = bon[0];
+      if (!bon || typeof bon !== 'object') throw eroareAI('Răspunsul AI nu a putut fi interpretat');
+
+      // Suma poate veni ca text in format romanesc: "1.234,56"
+      let suma = String(bon.suma ?? '');
+      if (suma.includes(',')) suma = suma.replace(/\./g, '').replace(',', '.');
+      bon.suma = parseFloat(suma) || 0;
+      if (!bon.furnizor && !bon.suma) {
+        throw eroareAI('Nu s-au găsit furnizorul și suma în poză. Încearcă o poză mai clară');
+      }
+      return bon;
+    }
+
+    async function scanBonAI() {
+      const apiKey = (localStorage.getItem('gemini_api_key') || '').trim();
+      if (!apiKey) {
+        setAiStatus('err', '⚠️ Introdu mai întâi cheia API Gemini în secțiunea Setări/Backup!');
+        return;
+      }
+      if (!currentPhotoBase64) {
+        setAiStatus('err', '⚠️ Fă sau încarcă mai întâi o poză cu bonul fiscal!');
+        return;
+      }
+
+      const btn = document.getElementById('btnScanAI');
+      btn.disabled = true;
+      try {
+        await citesteBon(apiKey);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function citesteBon(apiKey) {
+      const base64Data = currentPhotoBase64.split(',')[1];
+      const prompt = `Analizează acest bon fiscal sau factură din România și extrage datele strict în format JSON valid (fără markdown, fără alte explicații):
+{
+  "data": "YYYY-MM-DD",
+  "furnizor": "Numele firmei/magazinului",
+  "cui": "CUI sau CIF dacă apare, altfel gol",
+  "nr_doc": "Numărul bonului sau facturii dacă apare",
+  "suma": 0.00,
+  "tip": "auto" sau "medical" sau "altele"
+}
+Reguli: suma trebuie să fie număr zecimal (Total de plată în RON). Dacă pe bon apare motorină, benzină, combustibil, OMV, Petrom, Rompetrol, Mol, Lukoil, Socar, RCA, service auto, piese auto -> tip="auto".`;
+
+      let parsed = null;
+      const erori = [];
+      for (const model of GEMINI_MODELS) {
+        setAiStatus('loading', erori.length
+          ? `⏳ Primul model nu a reușit. Se încearcă ${model}...`
+          : `⏳ Se analizează bonul cu ${model}...`);
+        try {
+          parsed = await tryGeminiModel(model, apiKey, base64Data, prompt);
+          break;
+        } catch (err) {
+          if (err.oprire) {
+            setAiStatus('err', '❌ ' + err.message);
+            return;
+          }
+          erori.push(`• ${model}: ${err.message}`);
+        }
+      }
+
+      if (!parsed) {
+        setAiStatus('err', '❌ Bonul nu a putut fi citit:\n' + erori.join('\n') + '\nPoți completa datele manual mai jos.');
+        return;
+      }
+
+      if (parsed.data && /^\d{4}-\d{2}-\d{2}$/.test(parsed.data)) {
+        document.getElementById('c-data').value = parsed.data;
+      }
+      if (parsed.furnizor) document.getElementById('c-furnizor').value = parsed.furnizor;
+      if (parsed.cui) document.getElementById('c-cui').value = parsed.cui;
+      if (parsed.nr_doc) document.getElementById('c-nr').value = parsed.nr_doc;
+      if (parsed.suma) document.getElementById('c-suma').value = parsed.suma.toFixed(2);
+
+      if (parsed.tip === 'auto') {
+        document.getElementById('c-categorie').value = 'Combustibil (Motorină/Benzină)|50';
+        document.getElementById('c-ded').value = '50';
+      } else if (parsed.tip === 'medical') {
+        document.getElementById('c-categorie').value = 'Consumabile & Echipamente Medicale|100';
+        document.getElementById('c-ded').value = '100';
+      }
+
+      setAiStatus('ok', '✅ Bon citit cu succes! Verifică datele și apasă Salvează.');
+    }
+
+    async function saveCheltuiala() {
+      const data = document.getElementById('c-data').value;
+      const furnizor = document.getElementById('c-furnizor').value.trim();
+      const cui = document.getElementById('c-cui').value.trim();
+      const nr = document.getElementById('c-nr').value.trim();
+      const catFull = document.getElementById('c-categorie').value;
+      const categorie = catFull.split('|')[0];
+      const ded = parseInt(document.getElementById('c-ded').value, 10);
+      const suma = parseFloat(document.getElementById('c-suma').value);
+
+      if (!data || !furnizor || isNaN(suma) || suma <= 0) {
+        alert('Completează cel puțin Data, Furnizorul și Suma!');
+        return;
+      }
+
+      const item = {
+        id: 'C_' + Date.now(),
+        data,
+        furnizor,
+        cui,
+        nr,
+        categorie,
+        ded,
+        suma,
+        sumaDeductibila: +(suma * (ded / 100)).toFixed(2),
+        poza: currentPhotoBase64
+      };
+
+      await dbPut('cheltuieli', item);
+      document.getElementById('c-furnizor').value = '';
+      document.getElementById('c-cui').value = '';
+      document.getElementById('c-nr').value = '';
+      document.getElementById('c-suma').value = '';
+      currentPhotoBase64 = '';
+      document.getElementById('bonPreview').style.display = 'none';
+      setAiStatus('', '');
+      renderAll();
+      alert('✅ Cheltuiala a fost salvată!');
+    }
+
+    async function saveVenit() {
+      const data = document.getElementById('v-data').value;
+      const nr = document.getElementById('v-nr').value.trim();
+      const client = document.getElementById('v-client').value.trim();
+      const metoda = document.getElementById('v-metoda').value;
+      const suma = parseFloat(document.getElementById('v-suma').value);
+
+      if (!data || !client || isNaN(suma) || suma <= 0) {
+        alert('Completează Data, Clientul și Suma încasată!');
+        return;
+      }
+
+      const item = {
+        id: 'V_' + Date.now(),
+        data,
+        nr,
+        client,
+        metoda,
+        suma
+      };
+
+      await dbPut('venituri', item);
+      document.getElementById('v-nr').value = '';
+      document.getElementById('v-client').value = '';
+      document.getElementById('v-suma').value = '';
+      renderAll();
+      alert('✅ Încasarea a fost salvată!');
+    }
+
+    async function deleteItem(store, id) {
+      if (!confirm('Sigur vrei să ștergi această înregistrare?')) return;
+      await dbDelete(store, id);
+      renderAll();
+    }
+
+    function viewPhoto(base64) {
+      document.getElementById('modalImg').src = base64;
+      document.getElementById('photoModal').classList.add('open');
+    }
+
+    // Salariul minim brut de referinta pentru plafoanele CAS / CASS
+    const SALARIU_MINIM = 4050;
+
+    const formatLei = (x) => x.toLocaleString('ro-RO', { useGrouping: 'always' });
+
+    // Plafonul maxim CASS: 60 de salarii pentru veniturile pana in 2025, 72 incepand cu 2026 (Legea 239/2025)
+    const salariiMaxCASS = (an) => Number(an) >= 2026 ? 72 : 60;
+
+    function calculTaxeD212(venitNet, an) {
+      const bani = (x) => Math.round(x * 100) / 100;
+      const net = bani(venitNet);
+
+      // CAS 25%: baza fixa de 12 sau 24 de salarii minime
+      let casBaza = 0, casNota = 'sub plafon 12 salarii';
+      if (net >= 24 * SALARIU_MINIM) {
+        casBaza = 24 * SALARIU_MINIM;
+        casNota = 'plafon 24 salarii';
+      } else if (net >= 12 * SALARIU_MINIM) {
+        casBaza = 12 * SALARIU_MINIM;
+        casNota = 'plafon 12 salarii';
+      }
+      const cas = bani(casBaza * 0.25);
+
+      // CASS 10%: baza intre 6 si 60/72 de salarii minime; nu se datoreaza fara venit net
+      const salariiMax = salariiMaxCASS(an);
+      const cassMin = 6 * SALARIU_MINIM, cassMax = salariiMax * SALARIU_MINIM;
+      const cassBaza = net > 0 ? Math.min(Math.max(net, cassMin), cassMax) : 0;
+      const cass = bani(cassBaza * 0.10);
+      const cassNota = net <= 0 ? 'fără venit net, nu se datorează'
+        : net < cassMin ? 'minim 6 salarii'
+        : net > cassMax ? `plafon maxim ${salariiMax} salarii`
+        : '10% din venitul net';
+
+      // Sub 6 salarii se deduce la impozit doar CASS calculata la venitul net, nu minimul platit
+      const cassDed = bani(Math.min(cass, net * 0.10));
+      const impozabil = bani(Math.max(0, net - cas - cassDed));
+      const impozit = bani(impozabil * 0.10);
+      return { casBaza, cas, casNota, cassBaza, cass, cassNota, cassDed, impozabil, impozit, total: bani(cas + cass + impozit) };
+    }
+
+    // Randurile din formularul 212 (OPANAF 2736/2025), cu sume in lei intregi
+    function renderGhidANAF(totalVenit, totalCheltDed, an) {
+      const brut = Math.round(totalVenit), ded = Math.round(totalCheltDed);
+      const pierdere = Math.max(0, ded - brut);
+      const net = Math.max(0, brut - ded);
+      const t = calculTaxeD212(net, an);
+      const cass = Math.round(t.cass), cassDed = Math.round(t.cassDed);
+      const impozabil = Math.max(0, net - t.cas - cassDed);
+      const impozit = Math.round(impozabil * 0.10);
+
+      const rand = (rd, nume, suma, nota = '') => `
+        <div class="tax-row">
+          <div><b>${rd} ${nume}</b>${nota ? `<div class="note">${nota}</div>` : ''}</div>
+          <div class="ghid-val">
+            <span class="amount">${formatLei(suma)} lei</span>
+            <button type="button" class="btn-copy" onclick="copiazaSuma(this, '${suma}')" aria-label="Copiază suma: ${nume}" title="Copiază suma">📋</button>
+          </div>
+        </div>`;
+      const sectiune = (titlu, continut) => `<h3>${titlu}</h3>${continut}`;
+      const caseta = (...randuri) => `<div class="tax-box">${randuri.join('')}</div>`;
+      const plafonCAS = formatLei(12 * SALARIU_MINIM);
+
+      const venit = caseta(
+        rand('Rd. 1', 'Venit brut', brut),
+        rand('Rd. 2', 'Cheltuieli deductibile', ded),
+        pierdere
+          ? rand('Rd. 4', 'Pierdere fiscală anuală', pierdere, 'Rd. 3 rămâne necompletat')
+          : rand('Rd. 3', 'Venit net anual', net),
+        pierdere ? '' : rand('Rd. 7', 'Venit net anual recalculat', net, 'Fără pierderi din anii precedenți'),
+        net ? '' : rand('Rd. 9', 'Impozit anual datorat', 0)
+      );
+
+      const cas = t.casBaza
+        ? `<p>Bifează <b>${t.casBaza === 24 * SALARIU_MINIM ? 'A2 (cel puțin 24 de salarii minime)' : 'A1 (între 12 și 24 de salarii minime)'}</b>.</p>` + caseta(
+            rand('Rd. 1', 'Total venituri anuale', net),
+            rand('Rd. 2', 'Bază anuală de calcul al CAS', t.casBaza, 'Venitul ales, la nivelul minim permis'),
+            rand('Rd. 3', 'CAS datorată', t.cas))
+        : `<p>✅ <b>Scutit de CAS</b>: venitul net este sub ${plafonCAS} lei (12 salarii minime). Secțiunea se completează doar dacă optezi pentru plată.</p>`;
+
+      const cassHtml = t.cassBaza
+        ? caseta(
+            rand('Rd. 1', 'Total venit anual cumulat', net),
+            rand('Rd. 2', 'Bază anuală de calcul al CASS', t.cassBaza, t.cassNota),
+            rand('Rd. 3', 'CASS anuală', cass),
+            rand('Rd. 5', 'CASS datorată', cass))
+        : '<p>Nu se datorează CASS: nu există venit net în acest an.</p>';
+
+      const impozitHtml = net
+        ? caseta(
+            rand('Rd. 1', 'Suma veniturilor nete recalculate', net),
+            rand('Rd. 2', 'CAS deductibilă', t.cas),
+            rand('Rd. 3', 'CASS deductibilă', cassDed, cassDed < cass ? 'Doar 10% din venitul net, nu minimul plătit' : ''),
+            rand('Rd. 4', 'Venit net anual impozabil', impozabil, 'Venit Net - CAS - CASS'),
+            rand('Rd. 6', 'Total impozit anual datorat (10%)', impozit))
+        : '<p>Nu se datorează impozit: nu există venit net în acest an.</p>';
+
+      document.getElementById('ghid-anaf-continut').innerHTML =
+        `<p>Sume rotunjite la leu pentru anul ${an}. Pot diferi cu 1-2 lei de estimarea de mai sus.</p>` +
+        sectiune('Secțiunea 1, Subsecțiunea 1 (I.1.1), lit. B: Sistem real', venit) +
+        sectiune('Secțiunea 3, Subsecțiunea 1: CAS (25%)', cas) +
+        sectiune('Secțiunea 3, Subsecțiunea 2, rubrica 2.1: CASS (10%)', cassHtml) +
+        sectiune('Secțiunea 4: Impozit pe venit (10%)', impozitHtml) +
+        `<p style="margin:14px 0 0;">Rânduri conform formularului 212 aprobat prin OPANAF 2736/2025.${
+          Number(an) >= 2026 ? ' Pentru veniturile din ' + an + ', verifică modelul publicat de ANAF înainte de depunere.' : ''
+        } Calculul presupune că PFI este singura ta sursă de venit. Dacă ai și salariu, pensie, alte venituri sau pierderi din anii precedenți, CAS, CASS și impozitul pot fi diferite.</p>`;
+    }
+
+    async function copiazaSuma(btn, suma) {
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(suma);
+        ok = true;
+      } catch {
+        // Rezerva pentru browserele fara acces la clipboard
+        const camp = document.createElement('textarea');
+        camp.value = suma;
+        camp.readOnly = true;
+        camp.style.cssText = 'position:fixed; top:0; opacity:0;';
+        document.body.appendChild(camp);
+        camp.select();
+        try { ok = document.execCommand('copy'); } catch {}
+        camp.remove();
+      }
+      if (!ok) {
+        alert('Suma nu a putut fi copiată automat: ' + suma);
+        return;
+      }
+      btn.textContent = '✓';
+      btn.classList.add('copiat');
+      setTimeout(() => { btn.textContent = '📋'; btn.classList.remove('copiat'); }, 1500);
+    }
+
+    const UPDATE_FLAG = 'pfi_actualizare';
+
+    function setUpdateStatus(tip, text) {
+      const el = document.getElementById('updateStatus');
+      el.className = 'ai-status ' + tip;
+      el.innerText = text;
+    }
+
+    // Goleste doar cache-ul de fisiere; IndexedDB si localStorage nu sunt atinse
+    async function verificaActualizari() {
+      const btn = document.getElementById('btnUpdate');
+      btn.disabled = true;
+      setUpdateStatus('loading', '⏳ Se verifică serverul...');
+      try {
+        // Intai serverul: fara internet, versiunea din telefon ramane neatinsa
+        const proba = await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' });
+        if (!proba.ok || proba.redirected) throw new Error('Server indisponibil');
+
+        if ('serviceWorker' in navigator) {
+          const inregistrari = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(inregistrari.map((r) => r.unregister()));
+        }
+        if ('caches' in window) {
+          const chei = await caches.keys();
+          await Promise.all(chei.map((k) => caches.delete(k)));
+        }
+        await fetch(location.pathname, { cache: 'reload' });
+        sessionStorage.setItem(UPDATE_FLAG, '1');
+        location.reload();
+      } catch {
+        setUpdateStatus('err', '❌ Serverul nu a putut fi contactat. Verifică internetul și încearcă din nou. Datele tale nu au fost modificate.');
+        btn.disabled = false;
+      }
+    }
+
+    function afiseazaRezultatActualizare() {
+      if (!sessionStorage.getItem(UPDATE_FLAG)) return;
+      sessionStorage.removeItem(UPDATE_FLAG);
+      switchTab('setari');
+      setUpdateStatus('ok', `✅ Aplicația a fost reîncărcată de pe server.\nGrilă fiscală activă: Salariu minim ${formatLei(SALARIU_MINIM)} lei`);
+      document.getElementById('updateStatus').scrollIntoView({ block: 'center' });
+    }
+
+    async function renderAll() {
+      if (!db) return;
+      const year = document.getElementById('yearFilter').value;
+      const allC = (await dbGetAll('cheltuieli')).filter(x => x.data && x.data.startsWith(year)).sort((a,b) => b.data.localeCompare(a.data));
+      const allV = (await dbGetAll('venituri')).filter(x => x.data && x.data.startsWith(year)).sort((a,b) => b.data.localeCompare(a.data));
+
+      const totalVenit = allV.reduce((s, x) => s + x.suma, 0);
+      const totalCheltBrut = allC.reduce((s, x) => s + x.suma, 0);
+      const totalCheltDed = allC.reduce((s, x) => s + x.sumaDeductibila, 0);
+      const venitNet = Math.max(0, totalVenit - totalCheltDed);
+
+      document.getElementById('sum-venit').innerText = totalVenit.toFixed(2) + ' RON';
+      document.getElementById('sum-chelt-tot').innerText = totalCheltBrut.toFixed(2) + ' RON';
+      document.getElementById('sum-chelt-ded').innerText = totalCheltDed.toFixed(2) + ' RON';
+      document.getElementById('sum-docs').innerText = (allV.length + allC.length);
+      document.getElementById('sum-net').innerText = venitNet.toFixed(2) + ' RON';
+
+      const taxe = calculTaxeD212(venitNet, year);
+      const setTaxa = (id, suma, nota) => {
+        document.getElementById(id).innerText = suma.toFixed(2) + ' RON';
+        document.getElementById(id + '-nota').innerText = nota;
+      };
+      setTaxa('est-cas', taxe.cas, taxe.casNota);
+      setTaxa('est-cass', taxe.cass, taxe.cassNota);
+      setTaxa('est-imp', taxe.impozit, taxe.cassDed < taxe.cass
+        ? '10% din (Venit Net - CASS aferentă venitului net)'
+        : '10% din (Venit Net - CAS - CASS)');
+      setTaxa('est-total', taxe.total, 'CAS + CASS + Impozit, anul ' + year);
+      document.getElementById('est-ref').innerText =
+        'Estimare la salariul minim de referință de ' + formatLei(SALARIU_MINIM) + ' lei.';
+
+      renderGhidANAF(totalVenit, totalCheltDed, year);
+
+      // Breakdown categorii
+      const catMap = {};
+      allC.forEach(c => {
+        catMap[c.categorie] = (catMap[c.categorie] || 0) + c.sumaDeductibila;
+      });
+      const catEl = document.getElementById('cat-breakdown');
+      const keys = Object.keys(catMap);
+      if (keys.length === 0) {
+        catEl.innerHTML = 'Nu există cheltuieli înregistrate în ' + year + '.';
+      } else {
+        catEl.innerHTML = keys.map(k => `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #f1f5f9;"><span>${k}</span><b>${catMap[k].toFixed(2)} RON</b></div>`).join('');
+      }
+
+      // Lista cheltuieli
+      const lc = document.getElementById('lista-cheltuieli');
+      if (allC.length === 0) {
+        lc.innerHTML = '<div style="color:#64748b; font-size:14px;">Nicio cheltuială înregistrată în ' + year + '.</div>';
+      } else {
+        lc.innerHTML = allC.map(c => `
+          <div class="item-row">
+            <div class="item-info">
+              <h4>${c.furnizor} — ${c.suma.toFixed(2)} RON</h4>
+              <div class="item-meta">
+                📅 ${c.data} ${c.nr ? '• Doc: ' + c.nr : ''} ${c.cui ? '• CUI: ' + c.cui : ''}<br/>
+                📂 ${c.categorie}<br/>
+                <span class="badge ${c.ded === 100 ? 'b100' : 'b50'}">Deductibil ${c.ded}%: ${c.sumaDeductibila.toFixed(2)} RON</span>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              ${c.poza ? `<button type="button" class="btn-view-sm" onclick="viewPhoto('${c.poza}')">🖼️ Bon</button>` : ''}
+              <button type="button" class="btn-danger-sm" onclick="deleteItem('cheltuieli', '${c.id}')">🗑️ Șterge</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Lista venituri
+      const lv = document.getElementById('lista-venituri');
+      if (allV.length === 0) {
+        lv.innerHTML = '<div style="color:#64748b; font-size:14px;">Nicio încasare înregistrată în ' + year + '.</div>';
+      } else {
+        lv.innerHTML = allV.map(v => `
+          <div class="item-row">
+            <div class="item-info">
+              <h4>${v.client} — +${v.suma.toFixed(2)} RON</h4>
+              <div class="item-meta">
+                📅 ${v.data} ${v.nr ? '• Factura: ' + v.nr : ''}<br/>
+                💳 ${v.metoda}
+              </div>
+            </div>
+            <button type="button" class="btn-danger-sm" onclick="deleteItem('venituri', '${v.id}')">🗑️ Șterge</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function exportCSV() {
+      const year = document.getElementById('yearFilter').value;
+      const allC = (await dbGetAll('cheltuieli')).filter(x => x.data.startsWith(year));
+      const allV = (await dbGetAll('venituri')).filter(x => x.data.startsWith(year));
+      let csv = '﻿Tip,Data,Document,Partener,CUI,Categorie,Suma_Bruta_RON,Procent_Deductibil,Suma_Deductibila_RON\n';
+      allV.forEach(v => {
+        csv += `Incasare,${v.data},"${v.nr}","${v.client}","","Venituri PFI",${v.suma.toFixed(2)},100%,${v.suma.toFixed(2)}\n`;
+      });
+      allC.forEach(c => {
+        csv += `Plata,${c.data},"${c.nr}","${c.furnizor}","${c.cui}","${c.categorie}",${c.suma.toFixed(2)},${c.ded}%,${c.sumaDeductibila.toFixed(2)}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `RJIP_Contabilitate_PFI_${year}.csv`;
+      a.click();
+    }
+
+    async function exportBackup() {
+      const cheltuieli = await dbGetAll('cheltuieli');
+      const venituri = await dbGetAll('venituri');
+      const payload = { exportedAt: new Date().toISOString(), cheltuieli, venituri };
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Backup_Complet_PFI_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data.cheltuieli) for (const c of data.cheltuieli) await dbPut('cheltuieli', c);
+          if (data.venituri) for (const v of data.venituri) await dbPut('venituri', v);
+          renderAll();
+          alert('✅ Backup restaurat cu succes!');
+        } catch {
+          alert('❌ Fișier de backup invalid.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Preluare unica a datelor salvate de versiunile anterioare ale aplicatiei
+    function readOldStore(name) {
+      return new Promise((resolve) => {
+        if (!db.objectStoreNames.contains(name)) return resolve([]);
+        const req = db.transaction(name, 'readonly').objectStore(name).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      });
+    }
+
+    async function migrateOldData() {
+      const FLAG = 'pfi_v3_migrated';
+      if (localStorage.getItem(FLAG)) return;
+      let old = { expenses: [], incomes: [] };
+      try {
+        const raw = localStorage.getItem('pfi_medical_db_v2');
+        if (raw) old = Object.assign(old, JSON.parse(raw));
+      } catch (e) {}
+
+      const cheltuieli = new Map();
+      const venituri = new Map();
+      const addC = (id, data, furnizor, cui, nr, categorie, ded, suma, sumaDed, poza) => {
+        suma = Number(suma) || 0;
+        ded = parseInt(ded, 10) || 0;
+        cheltuieli.set('C_' + id, {
+          id: 'C_' + id, data: data || '', furnizor: furnizor || '', cui: cui || '', nr: nr || '',
+          categorie: categorie || 'Alte cheltuieli', ded, suma,
+          sumaDeductibila: sumaDed != null ? +Number(sumaDed).toFixed(2) : +(suma * ded / 100).toFixed(2),
+          poza: poza || ''
+        });
+      };
+      const addV = (id, data, nr, client, metoda, suma) => {
+        venituri.set('V_' + id, {
+          id: 'V_' + id, data: data || '', nr: nr || '', client: client || '',
+          metoda: metoda || '', suma: Number(suma) || 0
+        });
+      };
+
+      // Prima versiune (IndexedDB, tabelele expenses / incomes)
+      (await readOldStore('expenses')).forEach(o =>
+        addC(o.id, o.date, o.vendor, o.cui, o.docNr, o.category, o.deductPct, o.amount, o.deductibleAmount, o.photo));
+      (await readOldStore('incomes')).forEach(o =>
+        addV(o.id, o.date, o.docNr, o.client, o.method, o.amount));
+      // A doua versiune (memoria browserului)
+      (old.expenses || []).forEach(o =>
+        addC(o.id, o.date, o.vendor, o.cui, o.doc, o.cat, o.dedPct, o.amount, o.dedAmount, o.photo));
+      (old.incomes || []).forEach(o =>
+        addV(o.id, o.date, o.nr, o.client, o.method, o.amount));
+
+      const existingC = new Set((await dbGetAll('cheltuieli')).map(x => x.id));
+      const existingV = new Set((await dbGetAll('venituri')).map(x => x.id));
+      for (const [id, item] of cheltuieli) if (!existingC.has(id)) await dbPut('cheltuieli', item);
+      for (const [id, item] of venituri) if (!existingV.has(id)) await dbPut('venituri', item);
+      localStorage.setItem(FLAG, '1');
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('c-data').value = today;
+      document.getElementById('v-data').value = today;
+      if (!localStorage.getItem('gemini_api_key') && localStorage.getItem('pfi_gemini_api_key')) {
+        localStorage.setItem('gemini_api_key', localStorage.getItem('pfi_gemini_api_key'));
+      }
+      const savedKey = localStorage.getItem('gemini_api_key');
+      if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
+      await initDB();
+      await migrateOldData();
+      renderAll();
+      afiseazaRezultatActualizare();
+    });
+  </script>
+</body>
+</html>
