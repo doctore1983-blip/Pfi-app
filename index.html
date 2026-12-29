@@ -117,6 +117,11 @@
     <h1>🩺 Contabilitate PFI</h1>
     <div class="header-right">
       <span id="cloudBadge" class="cloud-pill" onclick="openAuthModal()">☁️ Cont Cloud</span>
+              
+          <option value="PFI">🩺 PFI</option>
+          <option value="SRL">🏢 SRL</option>
+        </select>
+
       <select id="yearFilter" onchange="renderAll()">
         <option value="2025">2025</option>
         <option value="2026" selected>2026</option>
@@ -295,6 +300,12 @@
         </div>
         <label>Cont IBAN</label>
         <input type="text" id="pfi-iban" placeholder="RO49AAAA1B31007593840000" />
+                <label>Regim TVA</label>
+        <select id="pfi-tva">
+          <option value="neplatitor">Neplătitor de TVA (Scutit)</option>
+          <option value="platitor_21">Plătitor de TVA (21%)</option>
+        </select>
+
         <div class="row-2">
           <div><label>Serie Facturi</label><input type="text" id="pfi-serie-fact" value="PFI" /></div>
           <div><label>Următorul Nr. Factură</label><input type="number" id="pfi-nr-fact" value="1" min="1" /></div>
@@ -546,11 +557,37 @@
     }
 
 
+        function getActiveEntity() {
+      return localStorage.getItem('active_entity') || 'PFI';
+    }
+
+    function switchEntity(ent) {
+      localStorage.setItem('active_entity', ent);
+      const sel = document.getElementById('entitySwitch');
+      if (sel) sel.value = ent;
+      const titleEl = document.querySelector('header h1');
+      if (titleEl) titleEl.innerText = ent === 'SRL' ? '🏢 Contabilitate SRL' : '🩺 Contabilitate PFI';
+      const navD212 = document.getElementById('nav-sumar');
+      if (navD212) navD212.innerHTML = ent === 'SRL' ? '<span>📊</span>Sumar SRL' : '<span>📊</span>Sumar D212';
+      loadPfiSettingsToForm();
+      renderSavedClientsDropdown();
+      renderSpvBanner();
+      renderAll();
+    }
+
     function getPfiSettings() {
-      return JSON.parse(localStorage.getItem('pfi_settings') || '{"nume":"","cif":"","reg":"","adresa":"","judet":"Prahova","banca":"","iban":"","serieFact":"PFI","nrFact":1,"serieCht":"CHT","nrCht":1,"spvConnected":false,"spvExpires":"","autoRetrySpv":true}');
+      const ent = getActiveEntity();
+      const raw = localStorage.getItem('pfi_settings_' + ent) || (ent === 'PFI' ? localStorage.getItem('pfi_settings') : null);
+      const defSerie = ent === 'SRL' ? 'SRL' : 'PFI';
+      return JSON.parse(raw || JSON.stringify({
+        nume: '', cif: '', reg: '', adresa: '', judet: '', banca: '', iban: '',
+        tva: 'neplatitor', serieFact: defSerie, nrFact: 1, serieCht: defSerie, nrCht: 1,
+        spvConnected: false, spvConnectedAt: null, autoRetrySpv: true
+      }));
     }
 
     function savePfiSettings() {
+      const ent = getActiveEntity();
       const s = getPfiSettings();
       s.nume = document.getElementById('pfi-nume').value.trim();
       s.cif = document.getElementById('pfi-cif').value.trim();
@@ -559,19 +596,22 @@
       s.judet = document.getElementById('pfi-judet').value.trim();
       s.banca = document.getElementById('pfi-banca').value.trim();
       s.iban = document.getElementById('pfi-iban').value.trim();
-      s.serieFact = document.getElementById('pfi-serie-fact').value.trim() || 'PFI';
+      if (document.getElementById('pfi-tva')) s.tva = document.getElementById('pfi-tva').value;
+      s.serieFact = document.getElementById('pfi-serie-fact').value.trim() || ent;
       s.nrFact = parseInt(document.getElementById('pfi-nr-fact').value, 10) || 1;
-      s.serieCht = document.getElementById('pfi-serie-cht').value.trim() || 'CHT';
+      s.serieCht = document.getElementById('pfi-serie-cht').value.trim() || ent;
       s.nrCht = parseInt(document.getElementById('pfi-nr-cht').value, 10) || 1;
-      localStorage.setItem('pfi_settings', JSON.stringify(s));
-      onDocTypeChange();
+      localStorage.setItem('pfi_settings_' + ent, JSON.stringify(s));
+      if (ent === 'PFI') localStorage.setItem('pfi_settings', JSON.stringify(s));
       const msg = document.getElementById('pfiSavedMsg');
-      msg.style.display = 'block';
-      setTimeout(() => msg.style.display = 'none', 3000);
+      if (msg) { msg.style.display = 'block'; setTimeout(() => msg.style.display = 'none', 3000); }
+      renderSpvBanner();
+      onDocTypeChange();
     }
 
     function loadPfiSettingsToForm() {
       const s = getPfiSettings();
+      const ent = getActiveEntity();
       document.getElementById('pfi-nume').value = s.nume || '';
       document.getElementById('pfi-cif').value = s.cif || '';
       document.getElementById('pfi-reg').value = s.reg || '';
@@ -579,14 +619,16 @@
       document.getElementById('pfi-judet').value = s.judet || '';
       document.getElementById('pfi-banca').value = s.banca || '';
       document.getElementById('pfi-iban').value = s.iban || '';
-      document.getElementById('pfi-serie-fact').value = s.serieFact || 'PFI';
+      if (document.getElementById('pfi-tva')) document.getElementById('pfi-tva').value = s.tva || 'neplatitor';
+      document.getElementById('pfi-serie-fact').value = s.serieFact || ent;
       document.getElementById('pfi-nr-fact').value = s.nrFact || 1;
-      document.getElementById('pfi-serie-cht').value = s.serieCht || 'CHT';
+      document.getElementById('pfi-serie-cht').value = s.serieCht || ent;
       document.getElementById('pfi-nr-cht').value = s.nrCht || 1;
-      document.getElementById('autoRetrySpvToggle').checked = s.autoRetrySpv !== false;
+      if (document.getElementById('autoRetrySpv')) document.getElementById('autoRetrySpv').checked = s.autoRetrySpv !== false;
       renderSpvBanner();
       onDocTypeChange();
     }
+
 
     function renderSpvBanner() {
       const s = getPfiSettings();
@@ -684,7 +726,8 @@
     let currentPreviewDoc = null;
 
     function getSavedClients() {
-      return JSON.parse(localStorage.getItem('pfi_saved_clients') || '[]');
+         return JSON.parse(localStorage.getItem('saved_clients_' + getActiveEntity()) || '[]');
+
     }
 
     function saveClientToDirectory(c) {
@@ -693,7 +736,7 @@
       const idx = list.findIndex(x => x.client.toLowerCase() === c.client.toLowerCase());
       const entry = { client: c.client, cui: c.cui || '', judet: c.judet || '', adresa: c.adresa || '', email: c.email || '' };
       if (idx >= 0) list[idx] = entry; else list.unshift(entry);
-      localStorage.setItem('pfi_saved_clients', JSON.stringify(list));
+      localStorage.setItem('saved_clients_' + getActiveEntity(), JSON.stringify(list));
       renderSavedClientsDropdown();
     }
 
@@ -876,12 +919,12 @@
         nrCht = `${s.serieCht}-${String(s.nrCht).padStart(4, '0')}`;
         s.nrCht = (s.nrCht || 1) + 1;
       }
-      localStorage.setItem('pfi_settings', JSON.stringify(s));
+      localStorage.setItem('pfi_settings_' + getActiveEntity() JSON.stringify(s));
       loadPfiSettingsToForm();
 
       const item = {
         id: 'V_' + Date.now(), tip, data, nr, nrCht, client, cui, judet, adresa, email,
-        descriere, metoda, suma, spvStatus: 'neobligatoriu', spvError: ''
+        descriere, metoda, suma, entity: getActiveEntity(),spvStatus: 'neobligatoriu', spvError: ''
       };saveClientToDirectory(item);
 
 
@@ -1096,8 +1139,8 @@
     async function renderAll() {
       if (!db) return;
       const year = document.getElementById('yearFilter').value;
-      const allC = (await dbGetAll('cheltuieli')).filter(x => x.data && x.data.startsWith(year)).sort((a,b) => b.data.localeCompare(a.data));
-      const allV = (await dbGetAll('venituri')).filter(x => x.data && x.data.startsWith(year)).sort((a,b) => b.data.localeCompare(a.data));
+      const allC = (await dbGetAll('cheltuieli')).filter(x => x.data && x.data.startsWith(year) && (x.entity || 'PFI') === getActiveEntity()).sort((a,b) => b.data.localeCompare(a.data));
+      const allV = (await dbGetAll('venituri')).filter(x => x.data && x.data.startsWith(year) && (x.entity || 'PFI') === getActiveEntity()).sort((a,b) => b.data.localeCompare(a.data));
       window._venituriMap = {}; allV.forEach(v => window._venituriMap[v.id] = v);
 
       const totalVenit = allV.reduce((s, x) => s + x.suma, 0);
@@ -1220,6 +1263,7 @@
       await initDB();
       loadPfiSettingsToForm();
       renderSavedClientsDropdown();
+   switchEntity(getActiveEntity());
 
       if (!sb && window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       
