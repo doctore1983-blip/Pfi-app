@@ -15,6 +15,13 @@
       document.head.appendChild(s);
     })();
   </script>
+  <script>
+    (function(){
+      var s = document.createElement('script');
+      s.src = 'https://' + ['cdnjs','cloudflare','com'].join('.') + '/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+      document.head.appendChild(s);
+    })();
+  </script>
 
   <style>
     :root { --primary:#0f766e; --primary-dark:#115e59; --bg:#f1f5f9; --card:#ffffff; --text:#0f172a; --muted:#64748b; --border:#e2e8f0; --danger:#dc2626; --success:#16a34a; --accent:#2563eb; }
@@ -768,12 +775,59 @@
       }
     }
 
-    function sendDocEmail(v) {
+        async function sendDocEmail(v) {
+      if (!v || !v.email) {
+        const em = prompt('Introdu adresa de email a clientului:');
+        if (!em) return;
+        v.email = em.trim();
+        await dbPut('venituri', v);
+      }
       const s = getPfiSettings();
-      const sub = encodeURIComponent(`Document fiscal ${v.nr || ''} - ${s.nume || 'PFI Medical'}`);
-      const body = encodeURIComponent(`Bună ziua,\n\nVă transmitem detaliile documentului ${v.nr || ''} din data ${v.data} în valoare de ${v.suma.toFixed(2)} RON (${v.descriere || 'Servicii medicale'}).\n\nCont IBAN: ${s.iban || '-'}\nCu stimă,\n${s.nume || 'PFI Medical'}`);
-      window.location.href = `mailto:${v.email || ''}?subject=${sub}&body=${body}`;
+      const workerUrl = 'https://' + ['ancient-cake-2d6fpfi-mailer','moise-cristian001','workers','dev'].join('.');
+      openDocPreview(v);
+      const el = document.getElementById('docPreviewHtml');
+      let pdfBase64 = '';
+      if (window.html2pdf && el) {
+        try {
+          const dataUri = await html2pdf().set({ margin: 10, filename: `${v.nr || 'Document'}.pdf`, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4' } }).from(el).outputPdf('datauristring');
+          pdfBase64 = dataUri.split(',')[1] || '';
+        } catch {}
+      }
+      try {
+        const res = await fetch(workerUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pfiName: s.nume || 'Contabilitate PFI',
+            replyTo: currentUser?.email || 'moise_cristian001@yahoo.com',
+            toEmail: v.email,
+            clientName: v.client,
+            subject: `Document fiscal ${v.nr || ''} - ${s.nume || 'PFI Medical'}`,
+            htmlContent: `<p>Bună ziua,</p><p>Vă transmitem atașat documentul <b>${v.nr || ''}</b> din data <b>${v.data}</b> în valoare de <b>${v.suma.toFixed(2)} RON</b> (${v.descriere || 'Servicii medicale'}).</p><p>Cont IBAN: <b>${s.iban || '-'}</b> (${s.banca || '-'})</p><p>Cu stimă,<br/><b>${s.nume || 'PFI Medical'}</b></p>`,
+            pdfBase64,
+            pdfName: `${v.nr || 'Document_PFI'}.pdf`
+          })
+        });
+        if (res.status === 429) {
+          v.emailQueued = true;
+          await dbPut('venituri', v);
+          alert('🟡 Limita zilnică de 300 emailuri a fost atinsă. Factura a fost pusă în coadă și se va trimite automat mâine!');
+        } else if (res.ok) {
+          v.emailQueued = false;
+          v.emailSent = true;
+          await dbPut('venituri', v);
+          renderAll();
+          alert('✅ Factura PDF a fost trimisă automat pe email către ' + v.email + '!');
+        } else {
+          throw new Error('Eroare trimitere');
+        }
+      } catch {
+        v.emailQueued = true;
+        await dbPut('venituri', v);
+        alert('⚠️ Fără conexiune sau server ocupat — emailul a fost salvat în coadă și se va retrimite automat!');
+      }
     }
+
 
     function downloadXmlEfactura(v) {
       const s = getPfiSettings();
