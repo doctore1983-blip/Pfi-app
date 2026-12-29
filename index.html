@@ -411,33 +411,47 @@
       el.innerText = txt;
     }
 
+        async function supabaseAuthDirect(endpoint, email, password) {
+      const url = SUPABASE_URL + '/auth/v1/' + endpoint;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error_description || json.msg || json.message || 'Eroare server');
+      return json;
+    }
+
     async function loginCloud() {
-      if (!sb) return;
       const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-pass').value;
       if (!email || !password) return setAuthStatus('err', 'Introdu emailul și parola!');
       setAuthStatus('loading', '⏳ Se conectează...');
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) return setAuthStatus('err', '❌ ' + error.message);
-      currentUser = data.user;
-      document.getElementById('authModal').classList.remove('open');
-      await loadCloudData();
-      updateCloudUI();
+      try {
+        const data = await supabaseAuthDirect('token?grant_type=password', email, password);
+        currentUser = data.user;
+        localStorage.setItem('sb_session', JSON.stringify(data));
+        document.getElementById('authModal').classList.remove('open');
+        updateCloudUI();
+      } catch (e) { setAuthStatus('err', '❌ ' + e.message); }
     }
 
     async function signupCloud() {
-      if (!sb) return;
       const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-pass').value;
-      if (!email || password.length < 6) return setAuthStatus('err', 'Introdu un email valid și parolă de minim 6 caractere!');
+      if (!email || password.length < 6) return setAuthStatus('err', 'Email valid și parolă minim 6 caractere!');
       setAuthStatus('loading', '⏳ Se creează contul...');
-      const { data, error } = await sb.auth.signUp({ email, password });
-      if (error) return setAuthStatus('err', '❌ ' + error.message);
-      currentUser = data.user;
-      document.getElementById('authModal').classList.remove('open');
-      updateCloudUI();
-      alert('✅ Cont creat cu succes! Bine ai venit în Contabilitate PFI PRO.');
+      try {
+        const data = await supabaseAuthDirect('signup', email, password);
+        currentUser = data.user || data;
+        localStorage.setItem('sb_session', JSON.stringify(data));
+        document.getElementById('authModal').classList.remove('open');
+        updateCloudUI();
+        alert('✅ Cont creat cu succes!');
+      } catch (e) { setAuthStatus('err', '❌ ' + e.message); }
     }
+
 
     async function logoutCloud() {
       if (sb) await sb.auth.signOut();
