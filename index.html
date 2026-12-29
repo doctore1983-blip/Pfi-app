@@ -117,7 +117,8 @@
     <h1>🩺 Contabilitate PFI</h1>
     <div class="header-right">
       <span id="cloudBadge" class="cloud-pill" onclick="openAuthModal()">☁️ Cont Cloud</span>
-              
+            <select id="entitySwitch" onchange="switchEntity(this.value)">
+          
           <option value="PFI">🩺 PFI</option>
           <option value="SRL">🏢 SRL</option>
         </select>
