@@ -211,6 +211,11 @@
           <div><label>Data documentului</label><input type="date" id="v-data" /></div>
           <div><label>Serie & Număr (Auto)</label><input type="text" id="v-nr" placeholder="ex: PFI-0001" /></div>
         </div>
+                <label>📇 Alege Client Salvat (completare automată)</label>
+        <select id="savedClientsSelect" onchange="fillClientFromSaved()">
+          <option value="">-- Client nou (completează mai jos) --</option>
+        </select>
+
         <label>Client (Clinică / Spital / Pacient)</label>
         <input type="text" id="v-client" placeholder="Nume clinică sau pacient" />
         <div class="row-2">
@@ -351,6 +356,8 @@
       <div id="docPreviewHtml"></div>
       <div class="row-2" style="margin-top:12px;">
         <button type="button" class="btn-primary" onclick="printDocPreview()">🖨️ Printează / Salvează PDF</button>
+                <button type="button" class="btn-ai" style="margin:0;" onclick="shareCurrentDoc()">📤 Trimite (WhatsApp / Email)</button>
+
         <button type="button" class="btn-outline" style="margin:0;" onclick="document.getElementById('docPreviewModal').classList.remove('open')">Închide</button>
       </div>
     </div>
@@ -667,8 +674,56 @@
       }
       if (updated > 0) renderAll();
     }
+    let currentPreviewDoc = null;
+
+    function getSavedClients() {
+      return JSON.parse(localStorage.getItem('pfi_saved_clients') || '[]');
+    }
+
+    function saveClientToDirectory(c) {
+      if (!c.client) return;
+      const list = getSavedClients();
+      const idx = list.findIndex(x => x.client.toLowerCase() === c.client.toLowerCase());
+      const entry = { client: c.client, cui: c.cui || '', judet: c.judet || '', adresa: c.adresa || '', email: c.email || '' };
+      if (idx >= 0) list[idx] = entry; else list.unshift(entry);
+      localStorage.setItem('pfi_saved_clients', JSON.stringify(list));
+      renderSavedClientsDropdown();
+    }
+
+    function renderSavedClientsDropdown() {
+      const sel = document.getElementById('savedClientsSelect');
+      if (!sel) return;
+      const list = getSavedClients();
+      sel.innerHTML = '<option value="">-- Client nou (completează mai jos) --</option>' +
+        list.map((c, i) => `<option value="${i}">${c.client}${c.cui ? ' (' + c.cui + ')' : ''}</option>`).join('');
+    }
+
+    function fillClientFromSaved() {
+      const idx = document.getElementById('savedClientsSelect').value;
+      if (idx === '') return;
+      const c = getSavedClients()[parseInt(idx, 10)];
+      if (!c) return;
+      document.getElementById('v-client').value = c.client || '';
+      document.getElementById('v-client-cui').value = c.cui || '';
+      document.getElementById('v-client-judet').value = c.judet || '';
+      document.getElementById('v-client-adresa').value = c.adresa || '';
+      document.getElementById('v-client-email').value = c.email || '';
+    }
+
+    async function shareCurrentDoc() {
+      if (!currentPreviewDoc) return;
+      const v = currentPreviewDoc;
+      const s = getPfiSettings();
+      const text = `Document fiscal ${v.nr || ''}\nEmitent: ${s.nume || 'PFI Medical'} (CIF: ${s.cif || '-'})\nClient: ${v.client}\nData: ${v.data}\nServicii: ${v.descriere || 'Servicii medicale'}\nTotal: ${v.suma.toFixed(2)} RON\nIBAN: ${s.iban || '-'}`;
+      if (navigator.share) {
+        try { await navigator.share({ title: `Document ${v.nr || ''}`, text }); return; } catch {}
+      }
+      sendDocEmail(v);
+    }
 
     function openDocPreview(v) {
+    currentPreviewDoc = v;
+
       const s = getPfiSettings();
       const isFact = v.tip === 'factura' || v.tip === 'factura_chitanta';
       const isCht = v.tip === 'chitanta' || v.tip === 'factura_chitanta';
@@ -773,7 +828,8 @@
       const item = {
         id: 'V_' + Date.now(), tip, data, nr, nrCht, client, cui, judet, adresa, email,
         descriere, metoda, suma, spvStatus: 'neobligatoriu', spvError: ''
-      };
+      };saveClientToDirectory(item);
+
 
       if (tip === 'factura' || tip === 'factura_chitanta') {
         if (sendSpv) await processSpvForItem(item);
@@ -1109,6 +1165,8 @@
       if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
       await initDB();
       loadPfiSettingsToForm();
+      renderSavedClientsDropdown();
+
       if (!sb && window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       
       if (sb) {
