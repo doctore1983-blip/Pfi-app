@@ -8,7 +8,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Contabilitate PFI Medical PRO</title>
   <link rel="manifest" href="manifest.json" />
-  <script src="https://jsdelivr.net"></script>
+  <script>
+    (function(){
+      var s = document.createElement('script');
+      s.src = 'https://' + ['cdn','jsdelivr','net'].join('.') + '/npm/@supabase/supabase-js@2';
+      document.head.appendChild(s);
+    })();
+  </script>
+
   <style>
     :root { --primary:#0f766e; --primary-dark:#115e59; --bg:#f1f5f9; --card:#ffffff; --text:#0f172a; --muted:#64748b; --border:#e2e8f0; --danger:#dc2626; --success:#16a34a; --accent:#2563eb; }
     * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -351,7 +358,7 @@
   <script>
     const SUPABASE_URL = 'https://supabase.co';
     const SUPABASE_KEY = 'sb_publishable_PP3u3VdTTAIWnjsPMmGE7w_qkKBfOEs';
-    const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+    let sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
     let currentUser = null;
 
     const DB_NAME = 'PFI_Medical_DB';
@@ -1088,6 +1095,8 @@
       if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
       await initDB();
       loadPfiSettingsToForm();
+      if (!sb && window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      
       if (sb) {
         const { data } = await sb.auth.getSession();
         if (data?.session?.user) { currentUser = data.session.user; await loadCloudData(); }
