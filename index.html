@@ -919,7 +919,7 @@
         nrCht = `${s.serieCht}-${String(s.nrCht).padStart(4, '0')}`;
         s.nrCht = (s.nrCht || 1) + 1;
       }
-      localStorage.setItem('pfi_settings_' + getActiveEntity() JSON.stringify(s));
+      localStorage.setItem('pfi_settings_' + getActiveEntity(), JSON.stringify(s));
       loadPfiSettingsToForm();
 
       const item = {
