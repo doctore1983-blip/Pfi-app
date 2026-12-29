@@ -971,9 +971,12 @@
           doc_number: nr, category: categorie, total_amount: suma, deductible_percent: ded, deductible_amount: sumaDeductibila
         }).select().single();
         if (ins) { item.id = 'C_SB_' + ins.id; item.sbId = ins.id; }
-      }
+      }  
+      item.entity = getActiveEntity();
+
       await dbPut('cheltuieli', item);
       document.getElementById('c-furnizor').value = '';
+
       document.getElementById('c-cui').value = '';
       document.getElementById('c-nr').value = '';
       document.getElementById('c-suma').value = '';
