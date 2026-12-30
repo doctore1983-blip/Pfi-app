@@ -1072,24 +1072,17 @@
     }
 
     async function scanBonAI() {
-      const apiKey = (localStorage.getItem('gemini_api_key') || '').trim();
-      if (!apiKey) return setAiStatus('err', '⚠️ Introdu cheia API Gemini în Setări/Cloud!');
       if (!currentPhotoBase64) return setAiStatus('err', '⚠️ Încarcă mai întâi o poză cu bonul!');
       const btn = document.getElementById('btnScanAI');
       btn.disabled = true;
-      setAiStatus('loading', '⏳ Se analizează bonul cu Gemini AI...');
+      setAiStatus('loading', '⏳ Se analizează bonul cu AI...');
       try {
         const base64Data = currentPhotoBase64.split(',')[1];
-        const prompt = `Extrage datele de pe acest bon fiscal/factura din Romania strict JSON valid: {"data":"YYYY-MM-DD","furnizor":"","cui":"","nr_doc":"","suma":0.00,"tip":"auto|medical|altele"}`;
-        const host = ['generativelanguage', 'googleapis', 'com'].join('.');
-        const url = 'https://' + host + '/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
-        const res = await fetch(url, {
+        const workerUrl = 'https://' + ['ancient-cake-2d6fpfi-mailer','moise-cristian001','workers','dev'].join('.') + '/scan-bon';
+        const res = await fetch(workerUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Data } }] }],
-            generationConfig: { responseMimeType: 'application/json' }
-          })
+          body: JSON.stringify({ base64Data })
         });
         const data = await res.json();
         const text = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/```json|```/gi, '').trim();
@@ -1106,6 +1099,8 @@
         setAiStatus('err', '❌ Eroare citire bon. Completează manual.');
       } finally { btn.disabled = false; }
     }
+
+    
 
     const SALARIU_MINIM = 4050;
     const formatLei = (x) => x.toLocaleString('ro-RO', { useGrouping: 'always' });
