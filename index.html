@@ -514,6 +514,7 @@
         btnSync.style.display = 'none';
         btnOut.style.display = 'none';
       }
+      }
      async function loadCloudData() {
       if (!sb || !currentUser) return;
       const { data: vData } = await sb.from('incomes').select('*');
