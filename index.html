@@ -514,15 +514,13 @@
         btnSync.style.display = 'none';
         btnOut.style.display = 'none';
       }
-    }
-
-    async function loadCloudData() {
+     async function loadCloudData() {
       if (!sb || !currentUser) return;
       const { data: vData } = await sb.from('incomes').select('*');
       if (vData) {
         for (const r of vData) {
           await dbPut('venituri', {
-            id: 'V_SB_' + r.id, sbId: r.id, data: r.doc_date, tip: r.doc_type || 'factura',
+            id: 'V_SB_' + r.id, sbId: r.id, entity: r.entity || 'PFI', data: r.doc_date, tip: r.doc_type || 'factura',
             nr: (r.series ? r.series + '-' : '') + (r.number || ''), client: r.client_name,
             cui: r.client_cif || '', adresa: r.client_address || '', judet: r.client_county || '',
             email: r.client_email || '', descriere: r.description || 'Servicii medicale',
@@ -535,7 +533,7 @@
       if (cData) {
         for (const r of cData) {
           await dbPut('cheltuieli', {
-            id: 'C_SB_' + r.id, sbId: r.id, data: r.doc_date, furnizor: r.supplier_name,
+            id: 'C_SB_' + r.id, sbId: r.id, entity: r.entity || 'PFI', data: r.doc_date, furnizor: r.supplier_name,
             cui: r.supplier_cif || '', nr: r.doc_number || '', categorie: r.category,
             ded: r.deductible_percent, suma: Number(r.total_amount),
             sumaDeductibila: Number(r.deductible_amount), poza: ''
@@ -551,14 +549,14 @@
       const localC = (await dbGetAll('cheltuieli')).filter(x => !String(x.id).startsWith('C_SB_'));
       for (const v of localV) {
         await sb.from('incomes').insert({
-          user_id: currentUser.id, doc_type: v.tip || 'incasare', doc_date: v.data,
+          user_id: currentUser.id, entity: v.entity || 'PFI', doc_type: v.tip || 'incasare', doc_date: v.data,
           client_name: v.client, client_cif: v.cui || '', description: v.descriere || v.nr || '',
           amount: v.suma, payment_method: v.metoda || 'Transfer Bancar (OP)', spv_status: v.spvStatus || 'neobligatoriu'
         });
       }
       for (const c of localC) {
         await sb.from('expenses').insert({
-          user_id: currentUser.id, doc_date: c.data, supplier_name: c.furnizor,
+          user_id: currentUser.id, entity: c.entity || 'PFI', doc_date: c.data, supplier_name: c.furnizor,
           supplier_cif: c.cui || '', doc_number: c.nr || '', category: c.categorie,
           total_amount: c.suma, deductible_percent: c.ded, deductible_amount: c.sumaDeductibila
         });
@@ -566,6 +564,7 @@
       await loadCloudData();
       alert('✅ Datele locale au fost încărcate în Cloud!');
     }
+
 
 
         function getActiveEntity() {
@@ -945,7 +944,7 @@
 
       if (sb && currentUser) {
         const { data: inserted } = await sb.from('incomes').insert({
-          user_id: currentUser.id, doc_type: tip, doc_date: data, client_name: client,
+                   user_id: currentUser.id, entity: getActiveEntity(), doc_type: tip, doc_date: data, client_name: client,
           client_cif: cui, client_address: adresa, client_county: judet, client_email: email,
           description: descriere, amount: suma, payment_method: metoda,
           spv_status: item.spvStatus, spv_error_message: item.spvError
@@ -977,7 +976,7 @@
       const item = { id: 'C_' + Date.now(), data, furnizor, cui, nr, categorie, ded, suma, sumaDeductibila, poza: currentPhotoBase64 };
       if (sb && currentUser) {
         const { data: ins } = await sb.from('expenses').insert({
-          user_id: currentUser.id, doc_date: data, supplier_name: furnizor, supplier_cif: cui,
+                   user_id: currentUser.id, entity: getActiveEntity(), doc_date: data, supplier_name: furnizor, supplier_cif: cui,
           doc_number: nr, category: categorie, total_amount: suma, deductible_percent: ded, deductible_amount: sumaDeductibila
         }).select().single();
         if (ins) { item.id = 'C_SB_' + ins.id; item.sbId = ins.id; }
